@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quiz
+      POSTGRES_PASSWORD: quiz
+      POSTGRES_DB: quiz_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - quiz_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quiz -d quiz_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - quiz_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # OPENAI_API_KEY: задайте в ./ai-service/.env или в .env в корне проекта (см. env_file ниже).
+  # Не задавайте OPENAI_API_KEY здесь пустым — это перезапишет ключ из env_file.
+  ai-service:
+    build: ./ai-service
+    env_file:
+      - path: .env
+        required: false
+      - path: ./ai-service/.env
+        required: false
+    ports:
+      - "8100:8100"
+    environment:
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      SERVICE_API_KEY: ${AI_SERVICE_INTERNAL_KEY:-}
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://quiz:quiz@db:5432/quiz_db
+      MONGODB_URL: mongodb://mongo:27017
+      MONGODB_DB_NAME: quiz_editor
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_API_KEY: ${AI_SERVICE_INTERNAL_KEY:-}
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080,http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-docker-dev-jwt-secret-change-in-production-use-long-random}
+      # Wikimedia API: set a real contact URL/email in production
+      HTTP_USER_AGENT: ${HTTP_USER_AGENT:-QuizEditor/1.0 (docker-compose; local-dev)}
+    depends_on:
+      db:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    volumes:
+      - quiz_question_media:/app/data/question_images
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PLAY_UI_ORIGIN: http://localhost:8081
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  play-ui:
+    build: ./play-ui
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+
+volumes:
+  quiz_pg_data:
+  quiz_mongo_data:
+  quiz_question_media:

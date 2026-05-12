@@ -1,0 +1,36 @@
+@startuml
+title Live game websocket flow
+
+participant "Host UI" as Host
+participant "Backend WS" as WS
+participant "Player UI" as Player
+
+Host -> WS: hello(role=host, jwt)
+Player -> WS: hello(role=player, nickname)
+WS --> Host: lobby(players)
+WS --> Player: lobby(players)
+
+Host -> WS: start_game
+WS --> Host: question_host(index,total,timer)
+WS --> Player: question(index,total,timer)
+
+loop During timer
+  Player -> WS: answer(payload)
+  WS -> WS: score / validate
+end
+
+Host -> WS: end_question_now (or timeout)
+WS --> Host: question_results + scores
+WS --> Player: question_results + scores
+
+alt More questions
+  Host -> WS: next_question
+  WS --> Host: question_host(...)
+  WS --> Player: question(...)
+else End game
+  Host -> WS: finish_game
+  WS --> Host: game_over(final_scores)
+  WS --> Player: game_over(final_scores)
+end
+
+@enduml

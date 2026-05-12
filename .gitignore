@@ -1,0 +1,54 @@
+# --- не публиковать по запросу: сервис оценки и материалы ВКР ---
+ai-eval-service/
+docs/vkr_opisanie_proekta.tex
+docs/fragment_diplom_metriki.md
+# Иллюстрации и скриншоты для текста ВКР (не код)
+docs/figures/
+docs/*.png
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.sqlite3
+*.db
+
+# Virtualenv
+backend/.venv/
+ai-service/.venv/
+**/.venv/
+
+# Env / secrets
+.env
+**/.env
+!.env.example
+
+# Backend runtime
+backend/data/
+backend/quiz.db
+
+# Node
+**/node_modules/
+**/dist/
+frontend/dist/
+play-ui/dist/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# LaTeX / сборка диплома (на случай копий в репо)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg

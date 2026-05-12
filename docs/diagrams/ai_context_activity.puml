@@ -1,0 +1,32 @@
+@startuml
+title AI context build activity
+
+start
+:Receive prompt, files, source_url;
+
+if (Files uploaded?) then (yes)
+  if (RAG enabled?) then (yes)
+    :Build chunks and embeddings;
+    :Select top-k relevant passages;
+    if (RAG failed?) then (yes)
+      :Fallback to full file text;
+    endif
+  else (no)
+    :Use full file text;
+  endif
+else (no)
+  if (Wiki context enabled?) then (yes)
+    :Fetch Wikidata / Wikipedia context;
+  endif
+endif
+
+if (source_url provided?) then (yes)
+  :Fetch and parse web page text;
+endif
+
+:Merge context blocks;
+:Trim by ai_context_max_chars budget;
+:Produce provenance metadata;
+stop
+
+@enduml

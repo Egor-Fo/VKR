@@ -1,0 +1,32 @@
+@startuml
+title AI question generation sequence
+
+actor User
+participant Frontend
+participant Backend
+participant "AI Service" as AI
+participant OpenAI
+database MongoDB
+
+User -> Frontend: Enter prompt / files / source_url
+Frontend -> Backend: POST /quizzes/{id}/ai-generate
+activate Backend
+
+Backend -> Backend: extract_text_from_upload()
+Backend -> Backend: build_ai_generation_context()
+Backend -> Backend: resolve_target_question_count()
+
+Backend -> AI: POST /v1/generate-quiz-questions
+activate AI
+AI -> OpenAI: responses.create()
+OpenAI --> AI: questions[] JSON
+AI --> Backend: questions[] JSON
+deactivate AI
+
+Backend -> Backend: normalize + validate |Q|=N
+Backend -> MongoDB: save quiz structure
+MongoDB --> Backend: OK
+Backend --> Frontend: questions_added + applied_mode
+deactivate Backend
+
+@enduml
